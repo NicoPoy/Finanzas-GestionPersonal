@@ -205,8 +205,8 @@ export default function CardExpenseList({
       {showNextMonthTable ? (
         <section className="payment-preview-banner" aria-live="polite">
           <div>
-            <strong>Vista del mes siguiente</strong>
-            <span>Asi quedaria la tabla despues de registrar el pago: baja una cuota y desaparecen las finalizadas.</span>
+            <strong>Proyección de consumos</strong>
+            <span>Se descuenta una cuota y se excluyen las compras que quedarían saldadas.</span>
           </div>
           <strong>{currency.format(previewNetTotal)}</strong>
         </section>
@@ -544,7 +544,7 @@ export default function CardExpenseList({
               onClick={() => setShowNextMonthSummary(false)}
               type="button"
             >
-              Este mes
+              Resumen en curso
             </button>
             <button
               aria-pressed={showNextMonthSummary}
@@ -552,7 +552,7 @@ export default function CardExpenseList({
               onClick={() => setShowNextMonthSummary(true)}
               type="button"
             >
-              Próximo mes
+              Proyección siguiente
             </button>
           </div>
         </div>
@@ -585,7 +585,7 @@ export default function CardExpenseList({
           {showNextMonthSummary ? (
             <SummaryGroup
               variant="next"
-              title="Proyección del próximo mes"
+              title="Proyección del resumen siguiente"
               grossTotal={nextMonthGrossTotal}
               expenseSavingsTotal={nextMonthExpenseSavings}
               summarySavingsTotal={nextMonthSummarySavings}
@@ -594,7 +594,7 @@ export default function CardExpenseList({
           ) : (
             <SummaryGroup
               variant="current"
-              title="Resumen de este mes"
+              title="Resumen en curso"
               grossTotal={currentMonthGrossTotal}
               expenseSavingsTotal={currentMonthExpenseSavings}
               summarySavingsTotal={currentMonthSummarySavings}

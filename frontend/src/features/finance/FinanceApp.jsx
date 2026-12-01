@@ -23,7 +23,6 @@ import { CARD_COLORS, INITIAL_DATA } from "../../data/initialData.js";
 import {
   buildBanksWithTotals,
   buildCardFixedExpensesByCategory,
-  buildCardMonthlyTotalForPaymentMonth,
   buildDashboardSummary,
   buildDueItems,
   buildOtherIncomesTotal,
@@ -34,10 +33,10 @@ import {
   countCards,
   getExpenseAmountForStatementOffset,
   getExpenseSavingsLimit,
-  getOwnExpenseAmount,
   getPaymentKey,
   getPaymentPeriod,
   getStatementOffsetForPaymentMonth,
+  recordCurrentCardPayment,
 } from "../../domain/financeCalculations.js";
 import { normalizeData } from "../../domain/storage.js";
 import { apiUrl } from "../../services/platform.js";
@@ -402,10 +401,6 @@ export default function FinanceApp({ accessToken, isDemoMode = false, onLogout, 
   const selectedBank = banksWithTotals.find((bank) => bank.id === selectedBankId) ?? banksWithTotals[0];
   const selectedCard =
     selectedBank?.cards.find((card) => card.id === selectedCardId) ?? selectedBank?.cards[0];
-  const currentPaymentCardTotal = useMemo(
-    () => buildCardMonthlyTotalForPaymentMonth(banksWithTotals, 0),
-    [banksWithTotals],
-  );
   const totalDebt = banksWithTotals.reduce((sum, bank) => sum + bank.totalDebt, 0);
   const cardSavingsTotal = banksWithTotals.reduce((sum, bank) => sum + bank.savingsTotal, 0);
   const currentPaymentMonth = getCalendarMonth(0);
@@ -417,16 +412,19 @@ export default function FinanceApp({ accessToken, isDemoMode = false, onLogout, 
   const otherIncomesTotal = buildOtherIncomesTotal(data);
   const incomeTotal = data.salary + otherIncomesTotal;
   const fixedExpensesTotal = departmentTotal + subscriptionsTotal + activitiesTotal + extrasTotal + monthlyPurchasesTotal;
-  const currentPaymentMonthTotal = currentPaymentCardTotal + fixedExpensesTotal;
-  const remainingTotal = incomeTotal - currentPaymentMonthTotal;
   const upcomingCardPaymentMonth = getCalendarMonth(1);
-  const currentStatementMonth = getCalendarMonth(0);
+  const currentPaymentStatementMonth = getCalendarMonth(getStatementOffsetForPaymentMonth(0));
   const dashboardPaymentMonth = getCalendarMonth(dashboardMonthOffset);
   const dashboardPreviousPaymentMonth = getCalendarMonth(dashboardMonthOffset - 1);
   const registryServices = useMemo(
     () => buildRegistryServices(data, banksWithTotals, 0, true),
-    [banksWithTotals, data],
+    [banksWithTotals, data, currentPaymentMonth.year, currentPaymentMonth.monthIndex],
   );
+  const currentPaymentCardTotal = registryServices.reduce(
+    (total, service) => total + (service.category === "Tarjetas" ? service.amount : 0),
+    0,
+  );
+  const remainingTotal = incomeTotal - currentPaymentCardTotal - fixedExpensesTotal;
   const dashboardServices = useMemo(
     () => buildRegistryServices(data, banksWithTotals, dashboardMonthOffset),
     [banksWithTotals, dashboardMonthOffset, data],
@@ -440,10 +438,14 @@ export default function FinanceApp({ accessToken, isDemoMode = false, onLogout, 
     () => transferServices.filter((service) => service.category !== "Tarjetas" && !service.paymentCard),
     [transferServices],
   );
-  const currentCardPaymentKey = selectedCard
-    ? getPaymentKey(upcomingCardPaymentMonth.year, upcomingCardPaymentMonth.monthIndex, `card:${selectedCard.id}`)
+  const currentCardService = registryServices.find((service) => service.id === `card:${selectedCard?.id}`);
+  const currentCardPaymentKey = currentCardService
+    ? getPaymentKey(currentPaymentMonth.year, currentPaymentMonth.monthIndex, currentCardService.id)
     : "";
-  const isSelectedCardPaidForPaymentMonth = Boolean(data.paymentRegistry[currentCardPaymentKey]);
+  const isSelectedCardPaidForPaymentMonth = Boolean(
+    data.paymentRegistry[currentCardPaymentKey] || data.paymentDetails[currentCardPaymentKey]?.paid,
+  );
+  const selectedCardPaymentAmount = currentCardService?.amount ?? 0;
   const nextMonthSummary = useMemo(
     () =>
       buildDashboardSummary({
@@ -841,86 +843,13 @@ export default function FinanceApp({ accessToken, isDemoMode = false, onLogout, 
   }
 
   function registerCardPayment(cardId) {
-    const paymentMonth = getCalendarMonth(1);
-    const paymentKey = getPaymentKey(paymentMonth.year, paymentMonth.monthIndex, `card:${cardId}`);
-
     requestConfirmation({
       confirmLabel: "Registrar pago",
-      message: `Se va a registrar el pago de la tarjeta para ${paymentMonth.title}.`,
-      onConfirm: () =>
-        setData((current) => {
-          if (current.paymentRegistry[paymentKey]) {
-            return current;
-          }
-
-          const updatedExpenses = current.expenses
-            .map((expense) => {
-              if (expense.cardId !== cardId || expense.isFixed) {
-                return expense;
-              }
-
-              const remainingInstallments = Math.max((Number(expense.installments) || 1) - 1, 0);
-
-              return {
-                ...expense,
-                installments: remainingInstallments,
-              };
-            })
-            .filter((expense) => expense.cardId !== cardId || expense.isFixed || expense.installments > 0);
-          const paidItems = current.expenses
-            .filter((expense) => expense.cardId === cardId && !expense.isPaidByOther)
-            .map((expense) => ({
-              amount: getOwnExpenseAmount(expense),
-              expenseId: expense.id,
-              installmentPaid: expense.isFixed ? "fixed" : expense.installments,
-              origin: expense.origin,
-            }));
-          const paidAmount = current.expenses
-            .filter((expense) => expense.cardId === cardId && !expense.isPaidByOther)
-            .reduce((sum, expense) => sum + getOwnExpenseAmount(expense), 0);
-          const cardName = banksWithTotals
-            .flatMap((bank) => bank.cards.map((card) => ({ bankName: bank.name, card })))
-            .find((item) => item.card.id === cardId);
-          const serviceName = cardName ? `${cardName.card.name} - ${cardName.bankName}` : "Tarjeta";
-          const paidAt = new Date().toISOString();
-
-          return {
-            ...current,
-            expenses: updatedExpenses,
-            paymentDetails: {
-              ...current.paymentDetails,
-              [paymentKey]: {
-                expectedAmount: paidAmount,
-                method: "Tarjeta",
-                notes: "",
-                paid: true,
-                paidAmount,
-                paidAt,
-              },
-            },
-            paymentHistory: [
-              {
-                category: "Tarjetas",
-                expectedAmount: paidAmount,
-                id: crypto.randomUUID(),
-                items: paidItems,
-                method: "Tarjeta",
-                notes: "",
-                paidAmount,
-                paidAt,
-                period: getPaymentPeriod(paymentMonth.year, paymentMonth.monthIndex),
-                serviceId: `card:${cardId}`,
-                serviceName,
-                type: "card_payment",
-              },
-              ...current.paymentHistory,
-            ],
-            paymentRegistry: {
-              ...current.paymentRegistry,
-              [paymentKey]: true,
-            },
-          };
-        }),
+      message: `Se va a registrar el pago de ${currency.format(selectedCardPaymentAmount)} para ${currentPaymentMonth.title}.`,
+      onConfirm: () => {
+        const paidAt = new Date().toISOString();
+        setData((current) => recordCurrentCardPayment(current, cardId, currentPaymentMonth, paidAt));
+      },
       title: "Registrar pago",
     });
   }
@@ -1781,8 +1710,10 @@ export default function FinanceApp({ accessToken, isDemoMode = false, onLogout, 
               setSelectedCardId={setSelectedCardId}
               isSelectedCardPaidForPaymentMonth={isSelectedCardPaidForPaymentMonth}
               onRegisterCardPayment={registerCardPayment}
-              paymentMonthTitle={upcomingCardPaymentMonth.title}
-              statementMonthTitle={currentStatementMonth.title}
+              paymentAmount={selectedCardPaymentAmount}
+              paymentMonthTitle={currentPaymentMonth.title}
+              statementMonthTitle={currentPaymentStatementMonth.title}
+              upcomingPaymentMonthTitle={upcomingCardPaymentMonth.title}
               updateBank={updateBank}
               updateCard={updateCard}
               updateExpense={updateExpense}

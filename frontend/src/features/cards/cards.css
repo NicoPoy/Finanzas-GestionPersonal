@@ -654,10 +654,11 @@
   --tag-color: var(--amber);
 }
 
-.card-row-tag-shared {
-  --row-accent: var(--primary);
-  --tag-bg: rgba(93, 182, 198, 0.15);
-  --tag-color: var(--primary-strong);
+.card-row-tag-shared,
+.badge-tag.tag-shared {
+  --row-accent: #e4857e;
+  --tag-bg: rgba(228, 133, 126, 0.15);
+  --tag-color: #f3a29b;
 }
 
 .card-row-tag-fixed {
@@ -1546,9 +1547,9 @@
 }
 
 .badge-tag.tag-shared {
-  background: rgba(93, 182, 198, 0.12);
-  color: var(--primary-strong);
-  border: 1px solid rgba(93, 182, 198, 0.22);
+  background: var(--tag-bg);
+  color: var(--tag-color);
+  border: 1px solid rgba(228, 133, 126, 0.28);
 }
 
 .badge-tag.tag-other {
