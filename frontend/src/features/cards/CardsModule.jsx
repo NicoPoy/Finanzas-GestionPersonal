@@ -24,8 +24,10 @@ export default function CardsModule({
   setSelectedCardId,
   isSelectedCardPaidForPaymentMonth,
   onRegisterCardPayment,
+  paymentAmount,
   paymentMonthTitle,
   statementMonthTitle,
+  upcomingPaymentMonthTitle,
   updateBank,
   updateCard,
   updateExpense,
@@ -143,15 +145,15 @@ export default function CardsModule({
                   type="button"
                 >
                   <CalendarDays size={18} />
-                  {showNextMonthTable ? "Ver mes actual" : "Ver mes siguiente"}
+                  {showNextMonthTable ? "Ver consumos" : "Ver proyección"}
                 </button>
                 <CreditCard size={34} strokeWidth={1.7} />
               </div>
               <div className="card-hero-stats" aria-label="Resumen de tarjeta">
-                <CardHeroStat label="Este mes" tone="amount" value={currency.format(selectedCard.monthlyTotal)} />
+                <CardHeroStat label={isSelectedCardPaidForPaymentMonth ? "Pagado este mes" : "A pagar este mes"} tone="amount" value={currency.format(paymentAmount)} />
                 <CardHeroStat label="Deuda pendiente" tone="debt" value={currency.format(selectedCard.totalDebt)} />
                 <CardHeroStat detail={statementMonthTitle} label="Cierre del resumen" tone="closing" value={`${selectedCard.dueDay ?? 10}`} />
-                <CardHeroStat label="Ahorro aplicado" secondary value={currency.format(selectedCard.savingsTotal)} />
+                <CardHeroStat label="Ahorro aplicado al próximo resumen" secondary value={currency.format(selectedCard.savingsTotal)} />
               </div>
             </div>
 
@@ -161,7 +163,7 @@ export default function CardsModule({
                   <span>Nuevo consumo</span>
                   <strong>Cargar gasto en {selectedCard.name}</strong>
                 </div>
-                <small>Cuotas, compra unica o gasto fijo recurrente.</small>
+                <small>Estimado para {upcomingPaymentMonthTitle}: {currency.format(selectedCard.monthlyTotal)}</small>
               </div>
               <CardExpenseForm
                 key={selectedCard.id}

@@ -189,17 +189,79 @@ function getCardMonthlyAmountForPayment(card, paymentMonthOffset = 0) {
   );
 }
 
+export function recordCurrentCardPayment(data, cardId, { year, monthIndex }, paidAt) {
+  const serviceId = `card:${cardId}`;
+  const paymentKey = getPaymentKey(year, monthIndex, serviceId);
+
+  if (data.paymentRegistry[paymentKey] || data.paymentDetails[paymentKey]?.paid) {
+    return data;
+  }
+
+  const bank = data.banks.find((item) => item.cards.some((card) => card.id === cardId));
+  const card = bank?.cards.find((item) => item.id === cardId);
+  if (!card) {
+    return data;
+  }
+
+  const statementOffset = getStatementOffsetForPaymentMonth(0);
+  const cardExpenses = data.expenses.filter((expense) => expense.cardId === cardId);
+  const paidAmount = getCardMonthlyAmountForPayment({ ...card, expenses: cardExpenses });
+  const items = cardExpenses
+    .filter((expense) => !isPaidByOther(expense))
+    .map((expense) => ({
+      amount: getExpenseAmountForStatementOffset(expense, statementOffset),
+      expenseId: expense.id,
+      installmentPaid: isFixedCardExpense(expense) ? "fixed" : expense.installments,
+      origin: expense.origin,
+    }));
+  const expenses = data.expenses
+    .map((expense) => (
+      expense.cardId === cardId && !isFixedCardExpense(expense)
+        ? { ...expense, installments: Math.max((Number(expense.installments) || 1) - 1, 0) }
+        : expense
+    ))
+    .filter((expense) => expense.cardId !== cardId || isFixedCardExpense(expense) || expense.installments > 0);
+  const payment = { expectedAmount: paidAmount, method: "Tarjeta", notes: "", paidAmount, paidAt };
+
+  return {
+    ...data,
+    expenses,
+    paymentDetails: { ...data.paymentDetails, [paymentKey]: { ...payment, paid: true } },
+    paymentHistory: [
+      {
+        ...payment,
+        category: "Tarjetas",
+        id: crypto.randomUUID(),
+        items,
+        period: getPaymentPeriod(year, monthIndex),
+        serviceId,
+        serviceName: `${card.name} - ${bank.name}`,
+        type: "card_payment",
+      },
+      ...data.paymentHistory,
+    ],
+    paymentRegistry: { ...data.paymentRegistry, [paymentKey]: true },
+  };
+}
+
 // Construye las filas del registro anual: tarjetas + gastos simples cargados en cada seccion.
 export function buildRegistryServices(data, banks, paymentMonthOffset = 0, includeInactiveSimpleExpenses = false) {
   const { monthIndex, year } = getCalendarMonth(paymentMonthOffset);
   const cardServices = banks.flatMap((bank) =>
-    bank.cards.map((card) => ({
-      id: `card:${card.id}`,
-      amount: getCardMonthlyAmountForPayment(card, paymentMonthOffset),
-      category: "Tarjetas",
-      dueDay: card.dueDay ?? 10,
-      name: `${card.name} - ${bank.name}`,
-    })),
+    bank.cards.map((card) => {
+      const id = `card:${card.id}`;
+      const key = getPaymentKey(year, monthIndex, id);
+      const detail = data.paymentDetails?.[key];
+      const paidAmount = data.paymentRegistry?.[key] || detail?.paid ? detail?.paidAmount : undefined;
+
+      return {
+        id,
+        amount: paidAmount ?? getCardMonthlyAmountForPayment(card, paymentMonthOffset),
+        category: "Tarjetas",
+        dueDay: card.dueDay ?? 10,
+        name: `${card.name} - ${bank.name}`,
+      };
+    }),
   );
 
   return [
