@@ -1725,9 +1725,25 @@
 .card-installment-key-facts {
   display: grid;
   gap: 8px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: 466px;
+  --fact-columns: 2;
+  grid-template-columns: repeat(var(--fact-columns), minmax(0, 1fr));
+  width: 308px;
   flex-shrink: 0;
+}
+
+.card-installment-key-facts.with-real-amount {
+  --fact-columns: 3;
+  width: 466px;
+}
+
+.card-installment-key-facts.single {
+  --fact-columns: 1;
+  width: 150px;
+}
+
+.card-installment-key-facts.single.with-real-amount {
+  --fact-columns: 2;
+  width: 308px;
 }
 
 .expense-card-right-key-facts {
@@ -1776,12 +1792,24 @@
   grid-column: 1;
 }
 
-.card-installment-real-fact {
+.card-installment-key-facts.with-real-amount .card-installment-real-fact {
   grid-column: 2;
 }
 
 .card-installment-amount-fact {
+  grid-column: 2;
+}
+
+.card-installment-key-facts.with-real-amount .card-installment-amount-fact {
   grid-column: 3;
+}
+
+.card-installment-key-facts.single .card-installment-amount-fact {
+  grid-column: 1;
+}
+
+.card-installment-key-facts.single.with-real-amount .card-installment-amount-fact {
+  grid-column: 2;
 }
 
 .card-installment-real-fact {
@@ -1811,7 +1839,10 @@
     width: 100%;
   }
 
-  .card-installment-key-facts {
+  .card-installment-key-facts,
+  .card-installment-key-facts.single,
+  .card-installment-key-facts.with-real-amount,
+  .card-installment-key-facts.single.with-real-amount {
     width: 100%;
     min-width: 0;
   }
