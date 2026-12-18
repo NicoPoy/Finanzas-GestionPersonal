@@ -316,17 +316,15 @@ export default function CardExpenseList({
                     {isHalfShared && <span className="badge-tag tag-shared">A medias</span>}
                     {isPaidByOther(expense) && <span className="badge-tag tag-other">Paga otro</span>}
                   </h4>
-                  {showRealAmount || savings > 0 || (isInstallmentGroup && pendingValue > 0) ? <p>
-                    {showRealAmount ? <span>{purchaseType === "installments" ? "Cuota real" : isFixedCardExpense(expense) ? "Monto mensual real" : "Importe real"}: {currency.format(Number(expense.amount) || 0)}</span> : null}
+                  {savings > 0 || (isInstallmentGroup && pendingValue > 0) ? <p>
                     {savings > 0 ? (
                       <>
-                        {showRealAmount ? <span className="bullet">•</span> : null}
                         <span>Ahorro: -{currency.format(savings)}</span>
                       </>
                     ) : null}
                     {isInstallmentGroup && pendingValue > 0 ? (
                       <>
-                        {showRealAmount || savings > 0 ? <span className="bullet">•</span> : null}
+                        {savings > 0 ? <span className="bullet">•</span> : null}
                         <span>Pendiente: {currency.format(pendingValue)}</span>
                       </>
                     ) : null}
@@ -334,7 +332,7 @@ export default function CardExpenseList({
                 </div>
               </div>
               <div className={`expense-card-right ${isInstallmentGroup ? "expense-card-right-installments" : "expense-card-right-key-facts"}`}>
-                <div className={`card-installment-key-facts ${isInstallmentGroup ? "" : "single"}`} aria-label={isInstallmentGroup ? "Cuotas restantes y monto por cuota" : "Importe"}>
+                <div className={`card-installment-key-facts ${isInstallmentGroup ? "" : "single"} ${showRealAmount ? "with-real-amount" : ""}`} aria-label={isInstallmentGroup ? "Cuotas restantes y monto por cuota" : "Importe"}>
                   {isInstallmentGroup ? (
                     <div className="card-installment-key-fact card-installment-count-fact">
                       <span>Cuotas restantes</span>
@@ -345,6 +343,12 @@ export default function CardExpenseList({
                     <span>{isInstallmentGroup ? "A pagar por cuota" : isFixedCardExpense(expense) ? "Monto mensual" : "Importe a pagar"}</span>
                     <strong>{currency.format(ownAmount)}</strong>
                   </div>
+                  {showRealAmount ? (
+                    <div className="card-installment-key-fact card-installment-real-fact">
+                      <span>{purchaseType === "installments" ? "Cuota real" : isFixedCardExpense(expense) ? "Monto mensual real" : "Importe real"}</span>
+                      <strong>{currency.format(Number(expense.amount) || 0)}</strong>
+                    </div>
+                  ) : null}
                 </div>
                 <div className="expense-card-actions">
                   {showNextMonthTable ? (

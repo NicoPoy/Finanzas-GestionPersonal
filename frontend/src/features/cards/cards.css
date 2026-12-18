@@ -1762,6 +1762,23 @@
   color: var(--primary-strong);
 }
 
+.card-installment-key-facts.with-real-amount {
+  grid-template-columns: repeat(3, minmax(140px, 1fr));
+}
+
+.card-installment-key-facts.single.with-real-amount {
+  grid-template-columns: repeat(2, minmax(140px, 1fr));
+  width: auto;
+}
+
+.card-installment-real-fact {
+  border-color: rgba(134, 212, 223, 0.4);
+}
+
+.card-installment-real-fact > strong {
+  color: var(--primary-strong);
+}
+
 @media (max-width: 980px) {
   .card-expense-card.installment-key-facts-row {
     align-items: stretch;
@@ -1797,6 +1814,12 @@
 
   .card-installment-key-facts.single {
     grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+
+  .card-installment-key-facts.with-real-amount,
+  .card-installment-key-facts.single.with-real-amount {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
   }
 
