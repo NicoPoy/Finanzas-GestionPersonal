@@ -1796,6 +1796,10 @@
   grid-column: 2;
 }
 
+.card-installment-key-facts.single.with-real-amount .card-installment-real-fact {
+  grid-column: 1;
+}
+
 .card-installment-amount-fact {
   grid-column: 2;
 }
