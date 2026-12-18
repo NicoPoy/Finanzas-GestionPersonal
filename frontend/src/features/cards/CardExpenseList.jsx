@@ -266,6 +266,7 @@ export default function CardExpenseList({
           const ownAmount = getOwnExpenseAmount(expense);
           const isSaved = Boolean(expense.isSaved);
           const isHalfShared = isSharedHalf(expense);
+          const showRealAmount = isHalfShared || isPaidByOther(expense);
           const purchaseType = getCardPurchaseType(expense);
           const isInstallmentGroup = purchaseType === "installments" && Number(expense.installments) > 1;
           const fixedCategoryName =
@@ -315,15 +316,17 @@ export default function CardExpenseList({
                     {isHalfShared && <span className="badge-tag tag-shared">A medias</span>}
                     {isPaidByOther(expense) && <span className="badge-tag tag-other">Paga otro</span>}
                   </h4>
-                  {savings > 0 || (isInstallmentGroup && pendingValue > 0) ? <p>
+                  {showRealAmount || savings > 0 || (isInstallmentGroup && pendingValue > 0) ? <p>
+                    {showRealAmount ? <span>{purchaseType === "installments" ? "Cuota real" : isFixedCardExpense(expense) ? "Monto mensual real" : "Importe real"}: {currency.format(Number(expense.amount) || 0)}</span> : null}
                     {savings > 0 ? (
                       <>
+                        {showRealAmount ? <span className="bullet">•</span> : null}
                         <span>Ahorro: -{currency.format(savings)}</span>
                       </>
                     ) : null}
                     {isInstallmentGroup && pendingValue > 0 ? (
                       <>
-                        {savings > 0 ? <span className="bullet">•</span> : null}
+                        {showRealAmount || savings > 0 ? <span className="bullet">•</span> : null}
                         <span>Pendiente: {currency.format(pendingValue)}</span>
                       </>
                     ) : null}
