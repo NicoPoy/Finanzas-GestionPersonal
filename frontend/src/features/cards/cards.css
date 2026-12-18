@@ -1772,11 +1772,12 @@
 }
 
 .card-installment-real-fact {
-  border-color: rgba(134, 212, 223, 0.4);
+  border-color: rgba(167, 139, 250, 0.45);
+  background: rgba(139, 92, 246, 0.09);
 }
 
 .card-installment-real-fact > strong {
-  color: var(--primary-strong);
+  color: #c4b5fd;
 }
 
 @media (max-width: 980px) {

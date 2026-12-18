@@ -140,6 +140,7 @@ export default function CardExpenseList({
   const sortedExpenses = [...previewCard.expenses].sort(compareCardExpenses);
   const searchTerm = expenseSearch.trim().toLocaleLowerCase("es-AR");
   const matchesExpenseFilter = (expense) => {
+    if (expenseFilter === "shared") return isCoOwnedExpense(expense);
     if (expenseFilter === "installments") return getCardPurchaseType(expense) === "installments" && Number(expense.installments) > 1;
     if (expenseFilter === "last") return getCardPurchaseType(expense) === "installments" && Number(expense.installments) === 1;
     if (expenseFilter === "single") return getCardPurchaseType(expense) === "single";
@@ -159,8 +160,10 @@ export default function CardExpenseList({
     single: previewCard.expenses.filter((expense) => getCardPurchaseType(expense) === "single").length,
     unknown: previewCard.expenses.filter((expense) => getCardPurchaseType(expense) === "unknown").length,
     saved: previewCard.expenses.filter((expense) => isExpenseSaved(expense) || getExpenseSavings(expense) > 0).length,
+    shared: previewCard.expenses.filter(isCoOwnedExpense).length,
   };
   const expenseGroups = [
+    { id: "shared", label: "Copartidos", match: isCoOwnedExpense },
     { id: "installments", label: "En cuotas", match: (expense) => getCardPurchaseType(expense) === "installments" && Number(expense.installments) > 1 },
     { id: "last", label: "Última cuota", match: (expense) => getCardPurchaseType(expense) === "installments" && Number(expense.installments) === 1 },
     { id: "single", label: "Compras únicas", match: (expense) => getCardPurchaseType(expense) === "single" },
@@ -168,7 +171,9 @@ export default function CardExpenseList({
     { id: "unknown", label: "Tipo por confirmar", match: (expense) => getCardPurchaseType(expense) === "unknown" },
   ]
     .map((group) => {
-      const expenses = filteredExpenses.filter(group.match);
+      const expenses = filteredExpenses.filter((expense) =>
+        (group.id === "shared" || !isCoOwnedExpense(expense)) && group.match(expense)
+      );
 
       if (group.id === "installments") {
         expenses.sort(compareInstallmentExpenses);
@@ -230,6 +235,7 @@ export default function CardExpenseList({
               { id: "installments", label: "En cuotas" },
               { id: "last", label: "Última cuota" },
               { id: "single", label: "Compra única" },
+              ...(expenseFilterCounts.shared ? [{ id: "shared", label: "Copartidos" }] : []),
               ...(expenseFilterCounts.unknown ? [{ id: "unknown", label: "Por confirmar" }] : []),
               { id: "saved", label: "Con ahorro" },
             ].map((filter) => (
@@ -339,16 +345,16 @@ export default function CardExpenseList({
                       <strong>{expense.installments}</strong>
                     </div>
                   ) : null}
-                  <div className="card-installment-key-fact card-installment-amount-fact">
-                    <span>{isInstallmentGroup ? "A pagar por cuota" : isFixedCardExpense(expense) ? "Monto mensual" : "Importe a pagar"}</span>
-                    <strong>{currency.format(ownAmount)}</strong>
-                  </div>
                   {showRealAmount ? (
                     <div className="card-installment-key-fact card-installment-real-fact">
                       <span>{purchaseType === "installments" ? "Cuota real" : isFixedCardExpense(expense) ? "Monto mensual real" : "Importe real"}</span>
                       <strong>{currency.format(Number(expense.amount) || 0)}</strong>
                     </div>
                   ) : null}
+                  <div className="card-installment-key-fact card-installment-amount-fact">
+                    <span>{isInstallmentGroup ? "A pagar por cuota" : isFixedCardExpense(expense) ? "Monto mensual" : "Importe a pagar"}</span>
+                    <strong>{currency.format(ownAmount)}</strong>
+                  </div>
                 </div>
                 <div className="expense-card-actions">
                   {showNextMonthTable ? (
@@ -774,6 +780,10 @@ function getNextMonthNetAmount(expense) {
   }
 
   return Number(expense.installments) > 1 ? getOwnExpenseAmount(expense) : 0;
+}
+
+function isCoOwnedExpense(expense) {
+  return isPaidByOther(expense) || isSharedHalf(expense);
 }
 
 function getExpenseVisualTag({ isFinalPayment, isFixed, isHalfShared, isPaidByOther, isSaved }) {
