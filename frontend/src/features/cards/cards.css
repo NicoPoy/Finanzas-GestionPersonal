@@ -1704,6 +1704,16 @@
   align-items: center;
 }
 
+.card-expense-card {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.card-expense-card .expense-card-right {
+  margin-left: auto;
+  max-width: 100%;
+}
+
 .expense-card-right-installments {
   gap: 14px;
 }
@@ -1715,12 +1725,9 @@
 .card-installment-key-facts {
   display: grid;
   gap: 8px;
-  grid-template-columns: repeat(2, minmax(140px, 1fr));
-}
-
-.card-installment-key-facts.single {
-  grid-template-columns: minmax(200px, 1fr);
-  width: min(280px, 100%);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 466px;
+  flex-shrink: 0;
 }
 
 .expense-card-right-key-facts {
@@ -1733,6 +1740,9 @@
   border-radius: 9px;
   display: grid;
   gap: 5px;
+  align-content: center;
+  box-sizing: border-box;
+  min-height: 58px;
   min-width: 0;
   padding: 9px 12px;
 }
@@ -1762,13 +1772,16 @@
   color: var(--primary-strong);
 }
 
-.card-installment-key-facts.with-real-amount {
-  grid-template-columns: repeat(3, minmax(140px, 1fr));
+.card-installment-count-fact {
+  grid-column: 1;
 }
 
-.card-installment-key-facts.single.with-real-amount {
-  grid-template-columns: repeat(2, minmax(140px, 1fr));
-  width: auto;
+.card-installment-real-fact {
+  grid-column: 2;
+}
+
+.card-installment-amount-fact {
+  grid-column: 3;
 }
 
 .card-installment-real-fact {
@@ -1797,6 +1810,11 @@
     grid-template-columns: minmax(0, 1fr) auto;
     width: 100%;
   }
+
+  .card-installment-key-facts {
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 @media (max-width: 760px) {
@@ -1809,18 +1827,6 @@
   }
 
   .card-installment-key-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-  }
-
-  .card-installment-key-facts.single {
-    grid-template-columns: minmax(0, 1fr);
-    width: 100%;
-  }
-
-  .card-installment-key-facts.with-real-amount,
-  .card-installment-key-facts.single.with-real-amount {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
   }
 
@@ -1831,6 +1837,12 @@
   .card-installment-key-fact > span {
     font-size: 0.64rem;
     white-space: normal;
+  }
+
+  .card-installment-key-fact > strong {
+    font-size: clamp(0.75rem, 3.5vw, 1.12rem);
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 
