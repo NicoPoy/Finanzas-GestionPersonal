@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Banknote,
+  ChevronDown,
+  ChevronUp,
   CreditCard,
   Dumbbell,
   Home,
@@ -250,6 +252,7 @@ export default function FinanceApp({ accessToken, isDemoMode = false, onLogout, 
   const [hasLoadedProfile, setHasLoadedProfile] = useState(false);
   const [confirmation, setConfirmation] = useState(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isMobileSummaryExpanded, setIsMobileSummaryExpanded] = useState(true);
   const dashboardMonthOffset = 1;
   const hideSensitiveAmounts = Boolean(data.hideSensitiveAmounts);
   const toggleSensitiveAmounts = () => {
@@ -1625,9 +1628,23 @@ export default function FinanceApp({ accessToken, isDemoMode = false, onLogout, 
               <Menu size={20} />
             </button>
             <h1>{moduleTitles[activeModule] ?? "Finanzas"}</h1>
+            <button
+              aria-controls="header-financial-summary"
+              aria-expanded={isMobileSummaryExpanded}
+              aria-label={isMobileSummaryExpanded ? "Contraer resumen de montos" : "Expandir resumen de montos"}
+              className="mobile-summary-toggle"
+              onClick={() => setIsMobileSummaryExpanded((current) => !current)}
+              type="button"
+            >
+              Montos
+              {isMobileSummaryExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+            </button>
           </div>
 
-          <div className="header-right">
+          <div
+            className={`header-right${isMobileSummaryExpanded ? "" : " mobile-summary-collapsed"}`}
+            id="header-financial-summary"
+          >
             {shouldShowSpendingWarning ? (
               <div className={`spending-alert ${salaryUsagePercent > 70 ? "critical" : ""}`} role="status">
                 <AlertTriangle size={17} />

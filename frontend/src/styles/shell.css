@@ -272,6 +272,10 @@
   display: none;
 }
 
+.mobile-summary-toggle {
+  display: none;
+}
+
 .amount-visibility-toggle {
   align-items: center;
   background: var(--surface);
@@ -496,6 +500,37 @@
 
   .header-left {
     width: 100%;
+  }
+
+  .header-left h1 {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .mobile-summary-toggle {
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    flex-shrink: 0;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 10px;
+  }
+
+  .mobile-summary-toggle:focus-visible {
+    outline: 2px solid var(--primary-strong);
+    outline-offset: 2px;
+  }
+
+  .header-right.mobile-summary-collapsed {
+    display: none;
   }
 
   .amount-visibility-toggle {
